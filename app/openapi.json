@@ -1,0 +1,154 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NovaBank API",
+    "version": "1.0.0",
+    "description": "API REST local para practicar validación de contratos, autenticación JWT, permisos por rol y pruebas de carga."
+  },
+  "servers": [
+    { "url": "http://localhost:3000" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "example": "cliente@novabank.com" },
+          "password": { "type": "string", "example": "Cliente123!" }
+        }
+      },
+      "TransferRequest": {
+        "type": "object",
+        "required": ["toAccount", "amount", "concept"],
+        "properties": {
+          "toAccount": { "type": "string", "example": "NB-5500" },
+          "amount": { "type": "number", "example": 150 },
+          "concept": { "type": "string", "example": "Pago servicios" }
+        }
+      },
+      "AccountResponse": {
+        "type": "object",
+        "required": ["accountNumber", "owner", "role", "balance", "currency"],
+        "properties": {
+          "accountNumber": { "type": "string" },
+          "owner": { "type": "string" },
+          "role": { "type": "string", "enum": ["customer", "admin"] },
+          "balance": { "type": "number" },
+          "currency": { "type": "string" }
+        }
+      },
+      "AuditResponse": {
+        "type": "object",
+        "required": ["totalUsers", "totalTransactions", "totalVolume"],
+        "properties": {
+          "totalUsers": { "type": "integer" },
+          "totalTransactions": { "type": "integer" },
+          "totalVolume": { "type": "number" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Verifica el estado del servicio",
+        "responses": { "200": { "description": "Servicio activo" } }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Inicia sesión y devuelve un token JWT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Autenticación exitosa" },
+          "401": { "description": "Credenciales inválidas" }
+        }
+      }
+    },
+    "/api/accounts/me": {
+      "get": {
+        "summary": "Obtiene la cuenta y saldo del usuario autenticado",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Datos de cuenta",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountResponse" } }
+            }
+          },
+          "401": { "description": "No autenticado" }
+        }
+      }
+    },
+    "/api/transfers": {
+      "get": {
+        "summary": "Lista el historial de transferencias",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Listado de transferencias" },
+          "401": { "description": "No autenticado" }
+        }
+      },
+      "post": {
+        "summary": "Realiza una transferencia bancaria",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TransferRequest" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "Transferencia creada" },
+          "400": { "description": "Datos inválidos o fondos insuficientes" },
+          "401": { "description": "No autenticado" }
+        }
+      }
+    },
+    "/api/admin/audit": {
+      "get": {
+        "summary": "Resumen global de auditoría (solo rol admin)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Métricas de auditoría",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AuditResponse" } }
+            }
+          },
+          "401": { "description": "No autenticado" },
+          "403": { "description": "Acceso denegado por rol" }
+        }
+      }
+    },
+    "/api/reports/summary": {
+      "get": {
+        "summary": "Reporte financiero pesado (objetivo para JMeter)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Reporte generado" },
+          "401": { "description": "No autenticado" }
+        }
+      }
+    },
+    "/api/test/reset": {
+      "post": {
+        "summary": "Reinicia los datos en memoria a su estado inicial (uso QA)",
+        "responses": { "200": { "description": "Estado reiniciado" } }
+      }
+    }
+  }
+}
