@@ -199,6 +199,7 @@
         showFeedback('Transferencia realizada con éxito', 'success');
         e.target.reset();
         // Nota interna QA: defecto intencional #3 (refresca la tabla pero olvida actualizar el saldo)
+        await loadAccount();
         await loadTransfers();
       } catch (err) {
         showFeedback(err.message, 'error');

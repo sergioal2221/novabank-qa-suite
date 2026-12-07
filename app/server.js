@@ -138,8 +138,8 @@ app.post('/api/transfers', authenticate, (req, res) => {
     return res.status(400).json({ error: 'El monto debe ser numérico' });
   }
   // Nota interna QA: aquí vive el defecto intencional #1 (valida < 0 en lugar de <= 0)
-  if (amount < 0) {
-    return res.status(400).json({ error: 'El monto no puede ser negativo' });
+  if (amount <= 0) {
+  return res.status(400).json({ error: 'El monto debe ser mayor a 0' });
   }
   if (amount > user.balance) {
     return res.status(400).json({ error: 'Fondos insuficientes' });
@@ -164,7 +164,7 @@ app.get('/api/admin/audit', authenticate, requireAdmin, (req, res) => {
   // Nota interna QA: defecto intencional #2 (totalTransactions se envía como string, violando openapi.json)
   res.json({
     totalUsers: db.users.length,
-    totalTransactions: String(db.transfers.length),
+    totalTransactions:(db.transfers.length),
     totalVolume: Number(totalVolume.toFixed(2))
   });
 });
