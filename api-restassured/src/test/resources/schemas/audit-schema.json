@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AuditSummary",
+  "type": "object",
+  "required": ["totalUsers", "totalTransactions", "totalVolume"],
+  "properties": {
+    "totalUsers": { "type": "integer" },
+    "totalTransactions": { "type": "integer" },
+    "totalVolume": { "type": "number" }
+  },
+  "additionalProperties": false
+}
