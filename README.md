@@ -33,16 +33,15 @@ novabank-qa-suite/
 
 ---
 
-## Defectos Detectados y Evidenciados Automáticamente
+## Defectos Detectados y Ciclo de Corrección
 
-Durante el diseño y ejecución de las suites se identificaron y automatizaron 3 defectos funcionales y de contrato:
+Durante el diseño y ejecución de las suites se identificaron y evidenciaron automáticamente 3 defectos funcionales y de contrato en el pipeline CI/CD (PR #6), los cuales fueron corregidos y validados en regresión verde en el PR #8:
 
-| ID | Capa / Endpoint | Herramienta que lo atrapa | Comportamiento Esperado vs. Real |
-| :--- | :--- | :--- | :--- |
-| **Bug #1** | Backend (`POST /api/transfers`) | Postman + RestAssured (`API-05`) | **Esperado:** rechazar transferencias con monto `0` devolviendo `400 Bad Request`. **Real:** procesa la transferencia con `201 Created`. |
-| **Bug #2** | Contrato (`GET /api/admin/audit`) | RestAssured + JSON Schema (`API-04`) | **Esperado:** `totalTransactions` de tipo `integer` según `audit-schema.json` y OpenAPI. **Real:** devuelve tipo `string` (`"4"`). |
-| **Bug #3** | Frontend (Dashboard de Cliente) | Playwright E2E + Trace Viewer (`E2E-04`) | **Esperado:** al transferir `$50`, el saldo visible en pantalla (`account-balance`) se actualiza de `$2500.00` a `$2450.00`. **Real:** el historial se actualiza, pero el saldo en pantalla queda congelado en `$2500.00`. |
-
+| ID | Capa / Endpoint | Herramienta que lo atrapó | Comportamiento Esperado vs. Detectado | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| **Bug #1** | Backend (`POST /api/transfers`) | Postman + RestAssured (`API-05`) | **Esperado:** rechazar transferencias con monto `0` devolviendo `400 Bad Request`. **Detectado:** procesaba la transferencia con `201 Created`. | Resuelto (PR #8) |
+| **Bug #2** | Contrato (`GET /api/admin/audit`) | RestAssured + JSON Schema (`API-04`) | **Esperado:** `totalTransactions` de tipo `integer` según `audit-schema.json` y OpenAPI. **Detectado:** devolvía tipo `string` (`"4"`). | Resuelto (PR #8) |
+| **Bug #3** | Frontend (Dashboard de Cliente) | Playwright E2E + Trace Viewer (`E2E-04`) | **Esperado:** al transferir `$50`, el saldo visible en pantalla (`account-balance`) se actualiza de `$2500.00` a `$2450.00`. **Detectado:** el historial se actualizaba, pero el saldo quedaba congelado en `$2500.00`. | Resuelto (PR #8) |
 ---
 
 ## Cómo Ejecutar Localmente
