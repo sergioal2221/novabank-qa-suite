@@ -1,0 +1,110 @@
+name: NovaBank QA Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  api-restassured:
+    name: API Tests (Java + RestAssured)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js (para NovaBank)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Instalar dependencias de NovaBank
+        working-directory: app
+        run: npm ci
+
+      - name: Iniciar NovaBank en segundo plano
+        working-directory: app
+        run: |
+          nohup node server.js > novabank.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000 > /dev/null; then
+              echo "NovaBank activo en puerto 3000"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Error: NovaBank no respondio a tiempo"
+          exit 1
+
+      - name: Ejecutar pruebas RestAssured (Maven)
+        working-directory: api-restassured
+        run: mvn test
+
+      - name: Subir reportes Surefire
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: restassured-surefire-reports
+          path: api-restassured/target/surefire-reports/
+          retention-days: 7
+
+  e2e-playwright:
+    name: E2E Tests (Playwright)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependencias de NovaBank
+        working-directory: app
+        run: npm ci
+
+      - name: Instalar dependencias de Playwright
+        working-directory: e2e
+        run: npm ci
+
+      - name: Instalar navegador Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Iniciar NovaBank en segundo plano
+        working-directory: app
+        run: |
+          nohup node server.js > novabank.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000 > /dev/null; then
+              echo "NovaBank activo en puerto 3000"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Error: NovaBank no respondio a tiempo"
+          exit 1
+
+      - name: Ejecutar pruebas E2E Playwright
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Subir reporte HTML de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 7
